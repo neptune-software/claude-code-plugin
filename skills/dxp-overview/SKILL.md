@@ -34,7 +34,7 @@ Everything in DXP is a row in a typed table. The MCP tools in this plugin expose
 | **Table / dictionary** | dictionary metadata | Schema definitions managed in Table Definition. Server scripts read/write via TypeORM. |
 | **Process flow** | `process_flows` | Visual process model built in the Process Flow Designer. Steps call server scripts, read/write tables, send email, ask an AI agent, or wait on a human approval. Its behaviour lives in one graph JSON. See the `manage-process-flows` skill. |
 | **Adaptive app** | adaptive metadata | No-code data-driven app built in Adaptive Designer from a connector (table, server script, API or SAP source), configured via templates. |
-| **PDF template** | pdf metadata | Drag-and-drop PDF layout built in PDF Designer, populated by server scripts or APIs at generation time. |
+| **PDF template** | pdf metadata | Drag-and-drop PDF layout built in PDF Designer, populated by server scripts or APIs at generation time. See the `manage-pdf-templates` skill. |
 | **Launchpad** | launchpad metadata | A tile/role configuration mapping users → apps. The runtime end-user surface. |
 | **Web App** | `webapp` | A code-first application where you author the HTML/JS/CSS directly, instead of App Designer's drag-and-drop UI5. |
 | **AI model** | AI model metadata | A reference to an externally deployed model (OpenAI, Anthropic, Azure OpenAI, Amazon Bedrock, Google, Mistral, DeepSeek, OpenRouter, or any OpenAI-compatible endpoint): vendor, model name, endpoint and credentials. Agents, guardrails and vectorized tables point at it. See the `manage-ai-models` skill. |
@@ -104,6 +104,7 @@ Each major artifact segment has its own skill. Invoke the matching one when the 
 - **`manage-tables`** — table definitions (dictionary) and reading rows.
 - **`manage-process-flows`** — process flows: the graph, gateways, approvals, executions.
 - **`manage-adaptive`** — Adaptive Framework data-driven entities.
+- **`manage-pdf-templates`** — PDF Designer templates: the `objects` design tree, data binding, the syntax check, activation and generating documents.
 - **`manage-connectors`** — the table, script, API and SAP data sources Adaptive apps and PDF templates bind to.
 - **`manage-ai-models`** — register the external AI models agents run on (completion and embedding).
 - **`manage-ai-tools`** — Script / API / Web Search / Table / Email / PDF / Chart capabilities for agents.
@@ -156,6 +157,7 @@ Before using or interpreting the result of an MCP tool, load the skill that docu
 | `list_tiles`, `get_tile`, `save_tile`, `delete_tile` | `manage-tiles` |
 | `list_tile_groups`, `get_tile_group`, `save_tile_group`, `delete_tile_group` | `manage-tile-groups` |
 | `list_theme_generator`, `get_theme_generator`, `save_theme_generator`, `delete_theme_generator` | `manage-theme-generator` |
+| `list_pdf_templates`, `get_pdf_template`, `save_pdf_template`, `activate_pdf_template`, `delete_pdf_template`, `generate_pdf_document`, `get_pdf_document`, `list_pdf_documents` | `manage-pdf-templates` |
 | `list_fonts`, `get_font`, `save_font`, `delete_font` | `manage-fonts` |
 | `list_media_folder_content`, `search_media`, `get_media_file`, `delete_media_file`, `delete_media_folder` | `manage-media` |
 | `upload_webapp_zip`, `upload_media_zip`, `upload_media_file`, `upload_font_file` | `upload-files` |
