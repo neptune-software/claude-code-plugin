@@ -1,6 +1,6 @@
 ---
 name: manage-i18n
-description: Create, update, inspect, or delete Neptune DXP i18n (translation) models via the MCP tools `list_i18n_models`, `get_i18n_model`, `save_i18n_model`, `delete_i18n_model`, `list_i18n_languages`, `list_i18n_attribute_types`. Use when the user wants to translate an app, launchpad, tile, tile group, Adaptive app, PDF or email template, add a language, add or change texts and their translations, override texts of a shipped model with an enhancement, see where a model is used, or delete one. Trigger phrases include "translate", "add German", "i18n model", "translation texts", "make the tiles multilingual", "which languages are available", "override the texts", "where is this i18n model used". Read this BEFORE any `save_i18n_model` with `attributes` — the list replaces the stored texts.
+description: Create, update, inspect, or delete Neptune DXP i18n (translation) models via the MCP tools `list_i18n_models`, `get_i18n_model`, `save_i18n_model`, `delete_i18n_model`, `list_i18n_languages`, `list_i18n_attribute_types`. Use when the user wants to translate an app, launchpad, tile, tile group, Adaptive app, PDF or email template, add a language, add or change texts and their translations, override texts of a shipped model with an enhancement, export or import the texts and translations as a CSV or Excel file, see where a model is used, or delete one. Trigger phrases include "translate", "add German", "i18n model", "translation texts", "make the tiles multilingual", "which languages are available", "override the texts", "where is this i18n model used", "export the translations", "import the translations from a CSV file", "upload the Excel with the translations". Read this BEFORE any `save_i18n_model` with `attributes` — the list replaces the stored texts.
 ---
 
 # Managing Neptune DXP translations (i18n models) via MCP
@@ -48,6 +48,11 @@ An **enhancement** (`baseModelId` = the model it extends) overrides texts of a m
 **Translate tiles and tile groups**: `save_i18n_model({ "i18n": { "name": "sales_texts", "locales": [ {EN}, {DE} ], "attributes": [ { "name": "orders", "text": "Orders", "de": { "text": "Aufträge" } }, … ] } })` → set the titles to `{i18n.sales_texts>orders}` (`manage-tiles`, `manage-tile-groups`) → `get_i18n_model` → `whereUsed` lists them.
 
 **Add a language to a model**: `get_i18n_model` → add the locale to `locales` → send **all** attributes with the new translation key (`"pt": { "text": "…" }`) — the existing translations stay.
+
+**Export or import translations as a file** (CSV; Excel on import when the client can read it): follow `reference/bulk-translations.md` for the layout, the cell rules, the preview and the checks.
+- **Import is a merge**: right before each save, read the model with `locales: []` (every text, no translations; a complete read, not one the client cut) and send all those texts back with the file's changes, plus only the translations that change. A text you leave out is deleted.
+- New text names and new languages need the user's go-ahead; a new language goes into the **full** `locales` list.
+- Show a preview and wait for the go-ahead before saving; on a large model save one language at a time.
 
 **Before deleting**: `get_i18n_model` → `whereUsed` and `enhancedBy` empty; otherwise move the artifacts to other texts and delete the enhancements first.
 
