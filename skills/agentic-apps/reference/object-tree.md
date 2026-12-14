@@ -1,17 +1,40 @@
-# The app object tree, and how to change it without breaking the app
+# The app object tree: what this skill adds, and how to write it without losing it
 
-`get_app` returns the design-time app: settings fields plus `objects`, the flat array that encodes the
-App Designer tree (the keys, the numeric roots and the `fieldPos` rule are in `manage-apps` § The
-object tree). `save_app` replaces `objects` **whole**. Below is only what this skill adds on top.
+`get_app` returns the design-time app: settings fields plus `objects`, the flat array that encodes the App Designer
+tree (keys, numeric roots and the `fieldPos` rule: `manage-apps` § The object tree). `save_app` replaces
+`objects` **whole**. Below is what this skill adds on top.
 
-## An `AGENTS.md` object as the skill inserts it
+## Roots, and which object is the root control
+
+- `fieldParent: 0` holds the root control **and** often the app's dialogs and popovers, side by side. The runtime
+  takes the **first** UI object at `0` in the array as the app's root: keep the array order as read, and never
+  insert a new object before it.
+- `99999` is Resources (scripts, models, RestAPI resources, folders); `99998` is the Files group (moved out of
+  the tree at activation: never put AGENTS.md there).
+- **UI controls** (possible anchors) have a `fieldType` starting `sap.`, `nep.bootstrap.`, `neptune.ionic.`,
+  `com.neptune.` or a Neptune control library. Folders, models, Markdown objects and custom components such as the
+  Chatbox are not anchors.
+
+## What the skill inserts
+
+| Artifact | Object | Parent | Type | Content |
+|---|---|---|---|---|
+| AGENTS.md | name exactly `AGENTS.md`, the same for every file | the anchor control's `fieldNo` (the root control for app-wide) | `neptune.Markdown` | markdown in `script` |
+| Custom tools | name `AgenticTools` | `99999` (a number) | `neptune.Script` | JavaScript in `script` |
+| Description, title | fields `description`, `title` on the app | | | plain text |
+| Opt-out | `disableIntelligence` (false = agentic) | | | boolean |
+| Denylist | `iaSettings.denylist: [{ "FIELD_NAME": "<control name>" }]` | | | single controls |
+| WebMCP (standalone) | `iaSettings.webMCP: true` | | | boolean |
+| Chatbox agents | two attributes on the Chatbox object (below) | | | agent ids |
+
+An AGENTS.md object as inserted:
 
 ```json
 {
   "fieldNo": "c7761bca-d3a3-452b-f738-4d5bc0096702",
   "fieldName": "AGENTS.md",
   "fieldParent": "7ecf30b9-a829-4c0b-daff-4709c57b7612",
-  "fieldPos": 2,
+  "fieldPos": 270,
   "fieldType": "neptune.Markdown",
   "script": "## Return Request app\n…",
   "request": [],
@@ -20,57 +43,60 @@ object tree). `save_app` replaces `objects` **whole**. Below is only what this s
 }
 ```
 
-A new `fieldNo` is a fresh lowercase UUID; the anchor's `fieldNo` is copied exactly as a string;
-`fieldPos` is the highest existing value plus one. The script object uses `"fieldName": "AgenticTools"`,
-`"fieldType": "neptune.Script"` and `"fieldParent": 99999` (a number). `valueFormat`, `text`, `title`
-and `press` handlers are read from each control's `attributes`.
+A new `fieldNo` is a fresh lowercase UUID; the anchor's `fieldNo` is copied exactly as a string; `fieldPos` is the
+highest existing value plus one. One AGENTS.md per anchor and one `AgenticTools`: update an existing object's
+`script` instead of adding a second.
 
-**UI controls** (what can be an anchor) are objects whose `fieldType` starts with `sap.`, `nep.ai.`,
-`nep.bootstrap.`, `neptune.ionic.` or `com.neptune.`. Folders, models, `neptune.BarContent` and
-Markdown objects are not controls and are skipped when the anchor of a file is determined.
+**`iaSettings` is replaced as a whole** when sent: send `denylist`, `allowlist` (as read) and `webMCP` together,
+or the keys you leave out are gone. This skill controls the agent's reach with the denylist and leaves
+`allowlist` as read.
 
-## What the skill inserts
+## The Chatbox's two agent attributes
 
-| Artifact | Object | Parent | Type | Content |
-|---|---|---|---|---|
-| AGENTS.md | name exactly `AGENTS.md` | the anchor control's `fieldNo` (root control for app-wide) | `neptune.Markdown` | markdown in `script` |
-| Custom tools | name `AgenticTools` | `99999` | `neptune.Script` | JavaScript in `script` |
-| Description | field `description` on the app | | | plain text |
-| Opt-out | field `disableIntelligence` (default false = on) | | | boolean |
-| Denylist | `iaSettings.denylist: [{ "FIELD_NAME": "<control name>" }]` | | | `allowlist` exists in the same object but is **never applied**; do not populate it |
+The Chatbox is an object with `fieldType: "neptune_chatbox"` and `customComponent: true`. Its two agent
+properties are saved as attributes named `agent`, told apart by `fieldId`:
 
-One `AGENTS.md` per anchor: update the existing object's `script` instead of adding a second one.
-One `AgenticTools` script: update it instead of adding another.
+```json
+"attributes": [
+  { "attribute": "agent", "grouping": "Properties", "value": "<chat agent id>",
+    "script": "", "fieldId": "c9cf160d-1952-4284-ecb0-466f0197adf6", "translation": [] },
+  { "attribute": "agent", "grouping": "Properties", "value": "<Agentic Apps agent id>",
+    "script": "", "fieldId": "7de3f828-51f3-49ba-83f0-54ada122ab6c", "translation": [] }
+]
+```
 
-## Invariants (a broken one = do not save)
+`c9cf160d-…` is **Agent → agentId** (the chat agent), `7de3f828-…` is **AgenticApps → agentId** (the Agentic
+Apps agent). The `fieldId` is what ties the value to the right inner agent: an `agent` attribute without it sets
+neither. Other Chatbox attributes (for example `stream` with the chat agent's `fieldId`) stay as read. To add the
+missing one, append that attribute to the Chatbox object's `attributes` and change nothing else in it.
 
-- every object has `fieldNo`, `fieldName`, `fieldParent`, `fieldType`; `fieldNo` unique; `fieldPos` unique and present
-- every `fieldParent` resolves to an object or is one of `0`, `99998`, `99999`
-- one root UI control exists (the object with `fieldParent` `0`)
-- no two script objects share a name
-- the object count is the original count plus the objects added; the original objects are byte-identical
+## Invariants (one broken = do not save)
 
-The content of each file is checked separately (`agents-md.md` § Check a file). Judgment calls to
-read here: a file anchored to an `IconTabFilter`, a file whose anchor is on the denylist, a populated
-allowlist.
+- Every object has `fieldNo`, `fieldName`, `fieldParent`, `fieldType`; `fieldNo` unique; `fieldPos` present and
+  unique.
+- Every `fieldParent` resolves to an object or is `0`, `99998` or `99999`.
+- The first UI object at `fieldParent: 0` is still the root control.
+- No two script objects share a name. `AGENTS.md` objects are Markdown objects and all carry the same name: one
+  per anchor.
+- The object count is the original count plus the objects added; every original object is unchanged except the
+  ones you meant to change (an existing AGENTS.md or `AgenticTools` `script`, a Chatbox attribute).
 
 ## The write cycle
 
-`save_app` → `activate_app` → `get_app` and compare (the skill's step 6).
+`save_app` → `activate_app` → `get_app` and compare.
 
-- **Payload**: `save_app({ app: { id, application, appType, title, description, enableMultiDevelopment, objects } })`,
-  every field as read except the description and the **complete** `objects`. Other fields are merged server-side, so CSS, UI5 settings and the
-  package stay untouched. Sending `objects` partially deletes what is missing; omitting `objects`
-  fails the save. Add `disableIntelligence` and `iaSettings` only when they changed.
-- **Locks**: the save is refused when *another* user holds the App Designer lock on the app. Your own
-  open designer tab does not block it, but that tab will overwrite the change if it is saved later:
-  tell the developer to reload it without saving. `list_locks` shows who holds what.
-- **Multi-development**: when `enableMultiDevelopment` is true, activation can fail with
-  `multi_dev_conflict`; report it, do not retry blindly.
-- **Activation errors** are the ones `manage-apps` lists (`sass_compilation_error`,
-  `missing_custom_component`, …). None of them is caused by a Markdown object; a broken script is
-  only detected in the browser, which is why the offline checks run first.
-- **Rollback**: `save_app` with the original `objects` (and description), then `activate_app`.
-- **Compare after re-read**: same object count; every new object present with the same name, type,
-  parent and content; description as sent. Any difference means the server holds something else than
-  intended; stop and show it.
+- **When**: only while no App Designer tab has the app open, or with the user reloading the tab right after
+  (`SKILL.md` § Writing safely). A lock held by another user refuses the save. Your own lock may be a tab of
+  yours that has (or had) the app open; locks can outlive the tab, and an open tab may hold none.
+- **Payload**: `save_app({ app: { id, application, appType, title, description, objects } })` plus `iaSettings`
+  and `disableIntelligence` when they change. Every field as read except what you change. Always send the
+  complete `objects`: a partial array deletes the rest, and a save without it can be refused.
+- **Activation**: errors are those in `manage-apps`; if `activate_app` reports a conflict, report it and do not
+  retry blindly. A broken tool script never fails activation; it breaks the app in the browser, which is why the
+  script checks run before the save.
+- **Compare after the re-read**: same object count; every new object present with the same name, type, parent and
+  text, each file still named exactly `AGENTS.md` under its planned anchor; the Chatbox has both `agent`
+  attributes with the ids sent; description and `iaSettings` as sent. Any difference: stop and show it, do not
+  claim success.
+- **Rollback**: `save_app` with the original `objects` (and settings), then `activate_app`.
+- **After the next Naia Build job** on the app, read it again: your objects must still be there.
