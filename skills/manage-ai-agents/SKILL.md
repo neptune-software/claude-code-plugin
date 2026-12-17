@@ -75,13 +75,13 @@ Also on every save and delete: `name '<name>' already exists!` for a duplicate; 
 
 | | Chat / task agent (`enableIntelligentApps: false`) | Agentic Apps agent (`enableIntelligentApps: true`) |
 |---|---|---|
-| Purpose | Answers users, calls tools, runs in the chatbox, in scripts (`agents.<name>`), process flows, other agents | Drives the apps of an **Agentic-Apps-enabled launchpad**: the chatbox hands it the screen and UI-driving client tools; it acts on or explains the app in front of the user |
+| Purpose | Answers users, calls tools, runs in the chatbox, in scripts (`agents.<name>`), process flows, other agents | Drives the apps of an **Agentic-Apps-enabled launchpad**, or a standalone app whose Chatbox names it: the chatbox hands it the screen and UI-driving client tools; it acts on or explains the app in front of the user |
 | Instructions | Yours (`prompt.txt`), versioned, with `{{variables}}` | Supplied by the platform at run time per turn. The Cockpit stores the fixed text `You are an assistant that gives clear and accurate answers to user {{name}}`; you may send that or omit `prompt` |
 | Tools, MCP, knowledge tables, pre-processing script, vector search | Used | **Not used** on Agentic Apps turns — the Cockpit hides those sections. Do not send `tools`, `tableSources`, MCP connections or `config.preScript` |
 | `config.modelConfig.response_format` | `text` (required for tool calling) or `json_schema` | **Must stay `text`.** The Cockpit forces it; over MCP nothing does — never send `json_schema` for this agent |
 | Guardrails, roles, daily token limit, hide log content | Available | Available |
 | Cockpit tabs | all | Instructions, Playground, Connectivity hidden |
-| How it is used | apps, launchpads (chat agent), scripts, flows | Launchpad → Agentic Apps → "Enable Agentic Apps" + "Agentic Apps Agent" (only flagged agents are selectable). That wiring is done in the Cockpit's Launchpad tool; no MCP tool manages launchpads |
+| How it is used | apps, launchpads (chat agent), scripts, flows | Launchpad → Agentic Apps → "Enable Agentic Apps" + "Agentic Apps Agent" (only flagged agents are selectable). Set it in the Cockpit's Launchpad tool or with `save_launchpad` (`enableIntelligentApps`, `iaAgentId`; `manage-launchpads`). A standalone app names the agent in its Chatbox property AgenticApps → agentId (`agentic-apps`) |
 | Test | Cockpit Playground | Open a launchpad that has Agentic Apps enabled with this agent (non-streaming chat) |
 
 Side by side:
@@ -294,7 +294,7 @@ Start every update with `get_ai_agent`. Every payload carries the agent's curren
 - Run or test the agent, or set streaming. Read its traces with `inspect-agent-traces`.
 - Create external (A2A) agents or force a card refresh.
 - Create or list guardrails, roles, Remote Systems (remote MCP connections) or SAP data sources — only reference their ids.
-- Wire the agent into a launchpad (chat agent or Agentic Apps agent) or an app — Launchpad tool / App Designer; process flows use `agentTask` nodes (`manage-process-flows`); scripts link it via `save_server_script.agents` (`manage-server-scripts`).
+- Wire the agent into its consumers with these four tools. A launchpad takes its chat agent and Agentic Apps agent through `save_launchpad` (`manage-launchpads`); an app names the agent on its Chatbox (`agentic-apps`); process flows use `agentTask` nodes (`manage-process-flows`); scripts link it via `save_server_script.agents` (`manage-server-scripts`).
 - Change system-level AI settings (Agent Memory, global embedding model, Exa).
 
 ## Permissions
@@ -305,6 +305,7 @@ All four tools require the `aiagent` role: `List`, `Get`, `Save`, `Del`. Sending
 
 - **`manage-ai-models`** — the completion model an agent needs, and embedding models for `tableSources`.
 - **`manage-ai-tools`** — the capabilities listed in `tools`.
+- **`manage-launchpads`** — a launchpad's chat agent and Agentic Apps agent; **`agentic-apps`** — making an app work with an Agentic Apps agent.
 - **`manage-server-scripts`** — pre-processing scripts, script tools, and calling an agent from a script (`agents.<name>`); **`run-server-script`** to execute such a script.
 - **`manage-process-flows`** — `agentTask` steps that call an agent.
 - **`manage-tables`** — vectorized tables used as knowledge sources.
